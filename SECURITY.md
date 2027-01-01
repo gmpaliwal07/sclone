@@ -21,5 +21,5 @@ Only the newest version on `main` receives fixes.
 
 - `main` changes only through pull requests, for everyone, including the owner.
 - Tests and a malware scan must pass before merging. The scan uses sclone built from `main`, never from the pull request.
-- Every branch is scanned daily. Findings open an issue that notifies the owner.
+- Every branch and open pull request is scanned every six hours. Findings open an issue that notifies the owner.
 - GitHub Actions are pinned to exact commits, and sclone has no package dependencies.
