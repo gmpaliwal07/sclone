@@ -20,3 +20,4 @@ Files being scanned are hostile, so patterns must run in roughly linear time. Us
 ## Test samples
 
 Never add working malware or real addresses. Write a harmless imitation, and break it up with `¦`, for example `ev¦al(`. The test helpers remove the marker. Without it, the malware scan on your pull request fails.
+
