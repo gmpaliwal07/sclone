@@ -1,6 +1,6 @@
 {
   "name": "sclone",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Check the code before you let it in: scans repositories, pull requests and packages for malware before they reach your computer",
   "license": "MIT",
