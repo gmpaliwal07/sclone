@@ -2,7 +2,7 @@
   "name": "sclone",
   "version": "0.2.0",
   "private": true,
-  "description": "Scans git repositories and packages for malware before they reach your computer",
+  "description": "Safe git clone: scans repos, branches, pull requests and packages for malware before the code reaches your computer",
   "license": "MIT",
   "repository": "github:gmpaliwal07/sclone",
   "type": "module",

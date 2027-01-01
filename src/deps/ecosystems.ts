@@ -75,14 +75,28 @@ const gemfile: Parser = (text) =>
     if (!kind || !["GEM", "GIT", "PATH"].includes(kind)) return [];
     const remotes = [...section.matchAll(/^  remote: (\S+)/gm)].map((m) => m[1]!);
     const isPrivate = remotes.some((r) => !/^https:\/\/rubygems\.org\/?$/.test(r));
-    return [...section.matchAll(/^    ([\w.-]+) \((\d[\w.]*)(?:-[\w-]+)*\)/gm)].map((m) => make("RubyGems", m[1]!, m[2]!, kind === "GEM" ? "npm" : kind === "GIT" ? "remote" : "local", isPrivate));
+    return [...section.matchAll(/^    ([\w.-]+) \((\d[\w.]*)(?:-[\w-]+)?\)/gm)].map((m) => make("RubyGems", m[1]!, m[2]!, kind === "GEM" ? "npm" : kind === "GIT" ? "remote" : "local", isPrivate));
   });
 
 const gradle: Parser = (text) => [...text.matchAll(/^([\w.-]+):([\w.-]+):([\w.-]+)=/gm)].map((m) => make("Maven", `${m[1]}:${m[2]}`, m[3]!));
 
+/** Leaves a space behind, so that removing one comment cannot join the pieces of another. */
+function withoutComments(xml: string): string {
+  const out: string[] = [];
+  let at = 0;
+  for (;;) {
+    const start = xml.indexOf("<!--", at);
+    if (start === -1) return out.join(" ") + (out.length ? " " : "") + xml.slice(at);
+    out.push(xml.slice(at, start));
+    const end = xml.indexOf("-->", start + 4);
+    if (end === -1) return out.join(" ");
+    at = end + 3;
+  }
+}
+
 const pom: Parser = (text) => {
   // distributionManagement says where the project is uploaded to, not where packages come from.
-  const xml = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<distributionManagement>[\s\S]*?<\/distributionManagement>/g, "");
+  const xml = withoutComments(text).replace(/<distributionManagement>[\s\S]*?<\/distributionManagement>/g, "");
   const tag = (block: string, name: string) => new RegExp(`<${name}>\\s*([^<]{1,200}?)\\s*</${name}>`).exec(block)?.[1];
   const properties = xml.slice(xml.indexOf("<properties>"), xml.indexOf("</properties>"));
   const isPrivate = [...xml.matchAll(/<repository>([\s\S]*?)<\/repository>/g)].some((m) => !/^https:\/\/(?:repo\d?\.maven\.apache\.org|repo1\.maven\.org)\//.test(tag(m[1]!, "url") ?? ""));

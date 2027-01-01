@@ -2,7 +2,7 @@
 
 # ◆ sclone
 
-**Scan code before it reaches your computer.**
+**Safe `git clone`: scans code for malware before it reaches your computer.**
 
 [![Tests](https://github.com/gmpaliwal07/sclone/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gmpaliwal07/sclone/actions/workflows/ci.yml)
 [![Malware guard](https://github.com/gmpaliwal07/sclone/actions/workflows/guard.yml/badge.svg?branch=main)](https://github.com/gmpaliwal07/sclone/actions/workflows/guard.yml)
@@ -10,6 +10,15 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Made with Bun](https://img.shields.io/badge/made%20with-Bun-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
+
+![safe: git clone](https://img.shields.io/badge/safe-git%20clone-2ea44f)
+![safe: git pull](https://img.shields.io/badge/safe-git%20pull-2ea44f)
+![safe: branch switch](https://img.shields.io/badge/safe-branch%20switch-2ea44f)
+![safe: bun install](https://img.shields.io/badge/safe-bun%20install-2ea44f)
+![scans: pull requests](https://img.shields.io/badge/scans-pull%20requests-8250df)
+![scans: all branches](https://img.shields.io/badge/scans-all%20branches-8250df)
+![finds: hidden malware](https://img.shields.io/badge/finds-hidden%20malware-cf222e)
+![finds: bad packages](https://img.shields.io/badge/finds-bad%20packages-cf222e)
 
 <img src="assets/demo.svg" alt="sclone finds hidden code in postcss.config.mjs and asks before cloning" width="760">
 
