@@ -120,9 +120,9 @@ Names and versions of public packages are sent to OSV. Packages from private reg
 
 Delete `~/.local/bin/sclone` and `~/.cache/sclone`.
 
-## Contributing and security
+## Security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Found a way around sclone? [Report it privately](SECURITY.md).
+Found a way around sclone? [Report it privately](SECURITY.md).
 
 ## License
 
