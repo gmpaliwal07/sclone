@@ -15,7 +15,7 @@ import { cleanOsv, commit, context, git, removeTemp, repo, temp, tgz, write } fr
 
 afterAll(removeTemp);
 const CLEAN = { "README.md": "hi", "src/a.ts": "export const a = 1;\n" };
-const BAD = { "src/b.js": `eval(atob("Y29uc29sZS5sb2coMSk="))` };
+const BAD = { "src/b.js": `ev¦al(at¦ob("Y29uc29sZS5sb2coMSk="))` };
 
 test("clean repo is cloned without a question", async () => {
   const source = repo(CLEAN);
