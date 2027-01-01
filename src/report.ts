@@ -86,10 +86,10 @@ export function report(ctx: Context, findings: Finding[], all = false): void {
 }
 
 const VERDICTS = {
-  critical: { paint: style.red, label: "✗ DANGEROUS", text: "Looks like malware. Do not run this code." },
-  high: { paint: style.red, label: "✗ SUSPICIOUS", text: "Review this before you trust it." },
-  medium: { paint: style.yellow, label: "! CHECK FIRST", text: "Some things need your attention." },
-  info: { paint: style.green, label: "✓ LOOKS CLEAN", text: "Nothing suspicious found." },
+  critical: { paint: style.red, label: "✗ DANGEROUS", text: "This looks like malware. Do not run this code." },
+  high: { paint: style.red, label: "✗ SUSPICIOUS", text: "Look at this yourself before you trust it." },
+  medium: { paint: style.yellow, label: "! CHECK FIRST", text: "Unusual, but often harmless. Read the reasons first." },
+  info: { paint: style.green, label: "✓ LOOKS CLEAN", text: "No known malware tricks found." },
 };
 
 function judge(findings: Finding[]) {

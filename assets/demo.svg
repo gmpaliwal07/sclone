@@ -14,7 +14,7 @@
     <text x="48" y="248" font-weight="700" fill="#0d1117">HIGH</text><text x="102" y="248" font-weight="700">package.json:6</text>
     <text x="56" y="271"><tspan fill="#8b949e">•</tspan> Script "dev" first runs the file "init": node init &amp;&amp; next dev</text>
     <line x1="40" y1="293" x2="820" y2="293" stroke="#30363d"/>
-    <text x="40" y="318"><tspan fill="#ff7b72" font-weight="700">✗ DANGEROUS</tspan>  Looks like malware. Do not run this code.</text>
+    <text x="40" y="318"><tspan fill="#ff7b72" font-weight="700">✗ DANGEROUS</tspan>  This looks like malware. Do not run this code.</text>
     <text x="40" y="352"><tspan font-weight="700">Clone anyway?</tspan>  y = yes   N = no   v = view everything  <tspan fill="#56d4dd">›</tspan> n</text>
     <text x="40" y="386">Cancelled. The download was deleted.</text>
   </g>
