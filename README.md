@@ -35,13 +35,51 @@ Cloning a project feels harmless. But one hidden line in `postcss.config.mjs`, o
 
 ## Quick start
 
-You need [Bun](https://bun.sh) and git. sclone is developed and tested on Linux.
+**1. Download it for Linux.** On an ARM computer, replace `x64` with `arm64`.
+
+```sh
+curl -fLO https://github.com/gmpaliwal07/sclone/releases/latest/download/sclone-linux-x64.tar.gz
+curl -fLO https://github.com/gmpaliwal07/sclone/releases/latest/download/SHA256SUMS
+```
+
+**2. Check the download, then install it.** The first line must say `OK`.
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS
+tar -xzf sclone-linux-x64.tar.gz sclone
+install -Dm755 sclone ~/.local/bin/sclone
+sclone --version
+```
+
+If `sclone` is not found, add `~/.local/bin` to your PATH.
+
+You also need git. [Bun](https://bun.sh) is only needed for `sclone install` and `sclone add`. Alpine Linux is not supported, and macOS and Windows have not been tested.
+
+<details>
+<summary><b>Prove that GitHub built it from this code</b></summary>
+
+With the [GitHub CLI](https://cli.github.com) signed in:
+
+```sh
+gh attestation verify sclone-linux-x64.tar.gz --repo gmpaliwal07/sclone
+```
+
+</details>
+
+<details>
+<summary><b>Build it yourself</b></summary>
+
+You need Bun and git.
 
 ```sh
 git clone https://github.com/gmpaliwal07/sclone
 cd sclone
 ./install.sh      # builds sclone and copies it to ~/.local/bin
 ```
+
+</details>
+
+### First steps
 
 **Try it without cloning anything.** This only scans, then deletes the download:
 
