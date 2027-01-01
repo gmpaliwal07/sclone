@@ -1,33 +1,38 @@
 # Scans pull requests, main and all branches with sclone, and alerts the owner.
 #
-# This workflow can write issues, so it must never run code from a pull request.
-# pull_request_target checks out main, sclone is built from main, and the pull
-# request is only downloaded and read by sclone.
+# This workflow can write issues and statuses, so it must never run code from a
+# pull request. It checks out main and builds sclone from main. A pull request is
+# only downloaded and read by sclone. It starts after "Tests", because GitHub
+# always takes workflow_run workflows from main. If "Tests" does not run, the
+# required "Malware scan" status is missing and the pull request cannot be merged.
 name: Malware guard
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
   push:
     branches: [main]
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: guard-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: guard-${{ github.event_name }}-${{ github.event.workflow_run.head_sha || github.ref }}
 
 jobs:
-  scan:
-    name: Malware scan
+  guard:
+    name: Scan with trusted code
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       issues: write
+      pull-requests: read
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,10 +41,11 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.5.0
+          no-cache: true
       - name: Build sclone from main
         run: ./install.sh
       - name: Scan and alert
         run: ./scripts/guard.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
