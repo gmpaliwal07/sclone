@@ -6,6 +6,7 @@ import { removeLeftovers } from "../src/cleanup";
 import { clone } from "../src/commands/clone";
 import { pull } from "../src/commands/pull";
 import { scan } from "../src/commands/scan";
+import { scanRemote } from "../src/commands/scan-remote";
 import { parseBunLock, parsePackageLock } from "../src/deps/lockfile";
 import { checkOsv, privateFilter } from "../src/deps/osv";
 import { scanPackage, verifyIntegrity } from "../src/deps/tarball";
@@ -45,7 +46,7 @@ test("scan-only never asks and keeps nothing", async () => {
   const before = readdirSync(process.cwd());
   for (const [files, code] of [[CLEAN, 0], [{ ...CLEAN, ...BAD }, 1]] as const) {
     const ctx = context("y");
-    expect(await clone(ctx, { url: repo(files), scanOnly: true })).toBe(code);
+    expect(await scanRemote(ctx, { url: repo(files), select: { kind: "one" } })).toBe(code);
     expect(ctx.questions).toBe(0);
     expect(ctx.lines.join("\n")).toContain("Nothing was cloned");
   }

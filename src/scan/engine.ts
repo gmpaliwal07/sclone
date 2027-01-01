@@ -9,7 +9,7 @@ import { obfuscation } from "./rules/obfuscation";
 import { otherLanguages } from "./rules/other-languages";
 
 /** Increase whenever rules change, so remembered package results are discarded. */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 export const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 const CODE = new Set("js cjs mjs jsx ts cts mts tsx vue svelte astro".split(" "));
@@ -77,14 +77,29 @@ export interface ScanResult {
 
 const LOCKFILES = new Set(["bun.lock", "bun.lockb", "package-lock.json", "npm-shrinkwrap.json"]);
 
+export interface Inspected {
+  findings: Finding[];
+  lockfile?: string;
+  npmrc?: string;
+}
+
+export function inspect(file: SourceFile, origin: Origin): Inspected {
+  const result: Inspected = { findings: scanFile(file, origin) };
+  const name = file.path.slice(file.path.lastIndexOf("/") + 1);
+  const readable = file.linkTarget === undefined && !file.submodule && file.bytes.length === file.size;
+  if (LOCKFILES.has(name) || (readable && isPackageList(file.path))) result.lockfile = name === "bun.lockb" ? "" : new TextDecoder().decode(file.bytes);
+  if (name === ".npmrc") result.npmrc = new TextDecoder().decode(file.bytes);
+  return result;
+}
+
 export async function scanAll(files: AsyncIterable<SourceFile>, origin: Origin): Promise<ScanResult> {
   const result: ScanResult = { files: 0, findings: [], lockfiles: new Map(), registryConfig: [] };
   for await (const file of files) {
+    const { findings, lockfile, npmrc } = inspect(file, origin);
     result.files++;
-    result.findings.push(...scanFile(file, origin));
-    const name = file.path.slice(file.path.lastIndexOf("/") + 1);
-    if (LOCKFILES.has(name) || (isPackageList(file.path) && file.linkTarget === undefined && file.bytes.length === file.size)) result.lockfiles.set(file.path, name === "bun.lockb" ? "" : new TextDecoder().decode(file.bytes));
-    if (name === ".npmrc") result.registryConfig.push(new TextDecoder().decode(file.bytes));
+    result.findings.push(...findings);
+    if (lockfile !== undefined) result.lockfiles.set(file.path, lockfile);
+    if (npmrc !== undefined) result.registryConfig.push(npmrc);
   }
   return result;
 }

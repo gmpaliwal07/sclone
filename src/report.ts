@@ -1,3 +1,4 @@
+import type { CommitScan } from "./scan/refs";
 import type { Context, Finding, Severity } from "./types";
 import { printable } from "./scan/util";
 
@@ -84,14 +85,84 @@ export function report(ctx: Context, findings: Finding[], all = false): void {
   if (gaps.length || rest) ctx.out("");
 }
 
-export function verdict(ctx: Context, findings: Finding[]): void {
+const VERDICTS = {
+  critical: { paint: style.red, label: "✗ DANGEROUS", text: "Looks like malware. Do not run this code." },
+  high: { paint: style.red, label: "✗ SUSPICIOUS", text: "Review this before you trust it." },
+  medium: { paint: style.yellow, label: "! CHECK FIRST", text: "Some things need your attention." },
+  info: { paint: style.green, label: "✓ LOOKS CLEAN", text: "Nothing suspicious found." },
+};
+
+function judge(findings: Finding[]) {
   const count = (s: Severity) => findings.filter((f) => f.severity === s).length;
-  const counts = ORDER.slice(0, 3).filter((s) => count(s)).map((s) => `${count(s)} ${s}`).join(" · ");
-  ctx.out(style.dim(`  ${"─".repeat(width() - 4)}`));
-  if (count("critical")) ctx.out(`  ${style.red("✗ DANGEROUS")}  Looks like malware. Do not run this code.  ${style.dim(counts)}`);
-  else if (count("high")) ctx.out(`  ${style.red("✗ SUSPICIOUS")}  Review this before you trust it.  ${style.dim(counts)}`);
-  else if (count("medium")) ctx.out(`  ${style.yellow("! CHECK FIRST")}  Some things need your attention.  ${style.dim(counts)}`);
-  else ctx.out(`  ${style.green("✓ LOOKS CLEAN")}  Nothing suspicious found.`);
+  const level = ORDER.find((s) => count(s)) ?? "info";
+  return { ...VERDICTS[level], counts: ORDER.slice(0, 3).filter((s) => count(s)).map((s) => `${count(s)} ${s}`).join(" · ") };
+}
+
+const rule = (ctx: Context) => ctx.out(style.dim(`  ${"─".repeat(width() - 4)}`));
+
+export function verdict(ctx: Context, findings: Finding[]): void {
+  const v = judge(findings);
+  rule(ctx);
+  ctx.out(`  ${v.paint(v.label)}  ${v.text}${v.counts ? `  ${style.dim(v.counts)}` : ""}`);
+}
+
+/** One branch or pull request in a scan of several. */
+export interface Checked {
+  label: string;
+  requested: boolean;
+  isDefault?: boolean;
+  /** Missing when it could not be checked; `problem` then says why. */
+  scan?: CommitScan;
+  problem?: string;
+}
+
+const identity = (f: Finding) => JSON.stringify([f.rule, f.path, f.reason, f.excerpt]);
+
+/** Reports on several branches or pull requests. Returns true only if every requested one was checked and is clean. */
+export function summarise(ctx: Context, results: Checked[], noun: string, all = false): boolean {
+  const base = results.find((r) => r.isDefault && r.scan);
+  const known = new Set(base?.scan!.findings.map(identity));
+  const column = Math.max(...results.map((r) => printable(r.label, 50).length));
+  ctx.out("");
+  for (const r of results) {
+    const name = printable(r.label, 50).padEnd(column);
+    const note = r.isDefault ? style.dim(r.requested ? "  default branch" : "  default branch, for comparison") : "";
+    if (!r.scan) {
+      ctx.out(`  ${style.bold(name)}  ${style.yellow("? NOT CHECKED")}  ${r.problem}`);
+      continue;
+    }
+    const v = judge(r.scan.findings);
+    const fresh = r === base || !base ? 0 : r.scan.findings.filter((f) => f.severity !== "info" && !known.has(identity(f))).length;
+    ctx.out(`  ${style.bold(name)}  ${v.paint(v.label)}${v.counts ? `  ${style.dim(v.counts)}` : ""}${fresh ? `  ${style.red(`${fresh} new`)}` : ""}${note}`);
+  }
+
+  // Branches with exactly the same new problems share one section.
+  const sections = new Map<string, { names: string[]; findings: Finding[]; inherited: number }>();
+  for (const r of results) {
+    if (!r.scan || !(all || needsDecision(r.scan.findings))) continue;
+    const own = r === base ? r.scan.findings : r.scan.findings.filter((f) => !known.has(identity(f)));
+    const inherited = r === base ? 0 : r.scan.findings.filter((f) => f.severity !== "info" && known.has(identity(f))).length;
+    const key = JSON.stringify([own.map(identity).sort(), inherited, r === base]);
+    const same = sections.get(key);
+    if (same) same.names.push(r.label);
+    else sections.set(key, { names: [r.label], findings: own, inherited });
+  }
+  for (const s of sections.values()) {
+    ctx.out(`\n  ${style.cyan("▸")} ${style.bold(s.names.map((n) => printable(n, 80)).join(", "))}`);
+    if (s.inherited) ctx.out(style.dim(`    ${s.inherited} problem${s.inherited === 1 ? " is" : "s are"} the same as on ${printable(base!.label, 60)}`));
+    if (all ? s.findings.length : needsDecision(s.findings)) report(ctx, s.findings, all);
+  }
+
+  const requested = results.filter((r) => r.requested);
+  const bad = requested.filter((r) => r.scan && needsDecision(r.scan.findings));
+  const missing = requested.filter((r) => !r.scan);
+  const worst = judge(bad.flatMap((r) => r.scan!.findings));
+  if (!sections.size) ctx.out("");
+  rule(ctx);
+  if (bad.length) ctx.out(`  ${worst.paint(worst.label)}  ${bad.length} of ${requested.length} ${noun} ${bad.length === 1 ? "needs" : "need"} attention.`);
+  if (missing.length) ctx.out(`  ${style.yellow("? NOT FINISHED")}  ${missing.length} of ${requested.length} ${noun} could not be checked.`);
+  if (!bad.length && !missing.length) ctx.out(`  ${worst.paint(worst.label)}  Nothing suspicious found (${requested.length} checked).`);
+  return !bad.length && !missing.length;
 }
 
 /** Shows the findings and asks whether to go on. Anything but a clear yes means no. */

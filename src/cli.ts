@@ -7,6 +7,8 @@ import { clone } from "./commands/clone";
 import { install } from "./commands/install";
 import { pull } from "./commands/pull";
 import { scan } from "./commands/scan";
+import { scanRemote, type Selection } from "./commands/scan-remote";
+import { switchBranch } from "./commands/switch";
 import { style } from "./report";
 import { printable } from "./scan/util";
 import { UserError, type Context } from "./types";
@@ -18,6 +20,7 @@ const HELP = `sclone ${version}: scan code before it reaches your system
       -b, --branch <name>   clone this branch
       --depth <n>           limit history
   sclone pull               scan incoming changes, then merge them
+  sclone switch <branch>    scan a branch, then switch to it
   sclone install            scan packages, then install them
   sclone add <package...>   scan new packages, then add them
       -d, --dev   --optional   -E, --exact
@@ -25,6 +28,9 @@ const HELP = `sclone ${version}: scan code before it reaches your system
   sclone scan [path]        scan a folder or file without changing it
   sclone scan <url>         scan a repository without cloning it
       -b, --branch <name>   scan this branch
+      --all-branches        scan every branch
+      --pr <number>         scan one pull request
+      --prs                 scan all open pull requests (needs gh)
       --all                 also show minor notes
 
 Exit codes: 0 done, 1 cancelled or suspicious content found, 2 error`;
@@ -99,13 +105,29 @@ async function main(argv: string[]): Promise<number> {
     atMost(parse(args, {}).rest, 0);
     return pull(ctx);
   }
+  if (command === "switch") {
+    const { rest } = parse(args, {});
+    if (!rest.length) throw new UserError("Which branch? Usage: sclone switch <branch>");
+    atMost(rest, 1);
+    return switchBranch(ctx, rest[0]!);
+  }
   if (command === "scan") {
-    const { flags, rest } = parse(args, { "--all": "flag", "-b": "value", "--branch": "value" });
+    const { flags, rest } = parse(args, { "--all": "flag", "-b": "value", "--branch": "value", "--all-branches": "flag", "--pr": "value", "--prs": "flag" });
     atMost(rest, 1);
     const branch = flags.get("--branch") ?? flags.get("-b");
     const url = rest[0] && !existsSync(rest[0]) && /^[\w+.-]+:|^[\w.-]+@[\w.-]+:/.test(rest[0]) ? rest[0] : undefined;
-    if (url) return clone(ctx, { url, branch, depth: "1", scanOnly: true, all: flags.has("--all") });
-    if (branch !== undefined) throw new UserError("--branch only works with a repository address");
+    const choices: Selection[] = [];
+    if (branch !== undefined) choices.push({ kind: "one", branch });
+    if (flags.has("--all-branches")) choices.push({ kind: "branches" });
+    if (flags.has("--prs")) choices.push({ kind: "pulls" });
+    const pr = flags.get("--pr");
+    if (pr !== undefined) {
+      if (!/^#?[1-9]\d{0,8}$/.test(pr)) throw new UserError("--pr needs a number, for example --pr 12");
+      choices.push({ kind: "pull", number: Number(pr.replace("#", "")) });
+    }
+    if (choices.length > 1) throw new UserError("Use only one of --branch, --all-branches, --pr and --prs");
+    if (url) return scanRemote(ctx, { url, select: choices[0] ?? { kind: "one" }, all: flags.has("--all") });
+    if (choices.length) throw new UserError("Branches and pull requests can only be scanned with a repository address");
     return scan(ctx, rest[0], flags.has("--all"));
   }
   if (command === "install" || command === "i") {

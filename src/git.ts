@@ -48,9 +48,28 @@ export async function download(ctx: Context, args: string[], cwd?: string): Prom
       if (percent) ctx.progress(`Downloading… ${percent}%`);
     },
   });
-  if (result.code === 0) return;
-  const lines = result.stderr.split(/[\r\n]+/).filter((l) => /^(?:fatal|error|remote|ssh|git@|Host key|Permission)/i.test(l) && !/^remote: (?:Enumerating|Counting|Compressing|Total)/.test(l));
-  throw new UserError(`Download failed${lines.length ? ":\n" + lines.slice(-6).map((l) => "  " + printable(redact(l), 300)).join("\n") : ""}`);
+  if (result.code !== 0) throw connectionError("Download failed", result.stderr);
+}
+
+function connectionError(what: string, stderr: string): UserError {
+  const lines = stderr.split(/[\r\n]+/).filter((l) => /^(?:fatal|error|remote|ssh|git@|Host key|Permission)/i.test(l) && !/^remote: (?:Enumerating|Counting|Compressing|Total)/.test(l));
+  return new UserError(`${what}${lines.length ? ":\n" + lines.slice(-6).map((l) => "  " + printable(redact(l), 300)).join("\n") : ""}`);
+}
+
+/** What the server offers: every reference with its id, and the default branch. Downloads nothing. */
+export async function listRemote(ctx: Context, url: string): Promise<{ refs: Map<string, string>; defaultBranch?: string }> {
+  const result = await tryGit(["ls-remote", "--symref", "--", url], { allowLocal: ctx.allowLocal });
+  if (result.code !== 0) throw connectionError("The repository could not be read", result.stderr);
+  const refs = new Map<string, string>();
+  let defaultBranch: string | undefined;
+  for (const line of result.stdout.split("\n")) {
+    const [value, name] = line.split("\t");
+    if (!value || !name) continue;
+    if (value.startsWith("ref: ")) {
+      if (name === "HEAD") defaultBranch = value.slice(5);
+    } else if (/^[0-9a-f]{40,64}$/.test(value)) refs.set(name, value);
+  }
+  return { refs, defaultBranch: defaultBranch && refs.has(defaultBranch) ? defaultBranch : undefined };
 }
 
 export function checkUrl(url: string, allowLocal = false): void {
