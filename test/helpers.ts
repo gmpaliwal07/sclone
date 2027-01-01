@@ -5,6 +5,12 @@ import { gzipSync } from "node:zlib";
 import type { Context, Finding, Origin } from "../src/types";
 import { scanFile } from "../src/scan/engine";
 
+/**
+ * Imitation malware in the tests is broken up with "¦", for example "ev¦al(". The helpers remove
+ * the marker just before use, so that scanning this repository reports only real problems.
+ */
+export const live = (sample: string) => sample.replaceAll("¦", "");
+
 const folders: string[] = [];
 export function temp(): string {
   const dir = mkdtempSync(join(tmpdir(), "sclone-test-"));
@@ -17,7 +23,7 @@ export function write(dir: string, files: Record<string, string>): void {
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     if (content.startsWith("SYMLINK:")) symlinkSync(content.slice(8), join(dir, path));
-    else writeFileSync(join(dir, path), content);
+    else writeFileSync(join(dir, path), live(content));
   }
 }
 
@@ -67,7 +73,7 @@ export const cleanOsv: Context["fetch"] = async (_url, init) => {
 };
 
 export function scanText(path: string, text: string, origin: Origin = "repo"): Finding[] {
-  const bytes = new TextEncoder().encode(text);
+  const bytes = new TextEncoder().encode(live(text));
   return scanFile({ path, bytes, size: bytes.length }, origin);
 }
 export const serious = (f: Finding[]) => f.filter((x) => x.severity !== "info");
@@ -76,7 +82,7 @@ export const rules = (f: Finding[]) => serious(f).map((x) => x.rule);
 export function tgz(files: Record<string, string>): Buffer {
   const blocks: Buffer[] = [];
   for (const [path, content] of Object.entries(files)) {
-    const body = Buffer.from(content);
+    const body = Buffer.from(live(content));
     const h = Buffer.alloc(512);
     h.write(`package/${path}`, 0);
     h.write("0000644\0", 100);

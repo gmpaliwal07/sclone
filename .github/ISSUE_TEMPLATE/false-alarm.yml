@@ -1,0 +1,24 @@
+name: False alarm
+description: sclone warned about something harmless
+labels: [false-alarm]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Public repository or package
+      placeholder: https://github.com/owner/repo or name@1.2.3
+    validations:
+      required: true
+  - type: textarea
+    id: warning
+    attributes:
+      label: The warning
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of `sclone --version`
+    validations:
+      required: true

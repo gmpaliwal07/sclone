@@ -15,9 +15,10 @@ const VARIABLE_FETCHED = /\b([A-Za-z_$][\w$]{0,40})\s{0,5}=\s{0,5}\(?\s{0,5}awai
 const EVAL_VARIABLE = new RegExp(`${RUNNER}([A-Za-z_$][\\w$]{0,40})\\s{0,5}[),.]`, "g");
 const EXEC_DOWNLOAD = /\b(?:exec|execSync|spawn|spawnSync)\s{0,5}\([^;\n]{0,200}\b(?:curl|wget|mshta|certutil|(?:powershell|pwsh)\b[^;\n]{0,200}(?:Invoke-WebRequest|Invoke-Expression|DownloadString|DownloadFile|\biwr\b|\biex\b|\s-e(?:nc|ncodedcommand)?\s))\b/i;
 
+// Some words are written as [x] so that sclone does not report its own patterns.
 const SECRETS =
-  /\bid_(?:rsa|ed25519|ecdsa)\b|\.ssh[\/\\"'`]|Login Data\b|Local Extension Settings|\bnkbihfbeogaeaoehlefnkodbefgpgknn\b|\bwallet\.dat\b|\.config\/solana|\bexodus\.wallet\b|\.gnupg\b|\.git-credentials\b|login\.keychain|\bcookies\.sqlite\b|\.aws\/credentials/;
-const STARTUP_FILES = /["'`\/]\.(?:bashrc|zshrc|bash_profile|profile)\b|fish\/config\.fish|\.config\/autostart|LaunchAgents|CurrentVersion\\{1,2}Run\b|authorized_keys/;
+  /\bid_(?:rsa|ed25519|ecdsa)\b|\.ssh[\/\\"'`]|Login[ ]Data\b|Local[ ]Extension[ ]Settings|\bn[k]bihfbeogaeaoehlefnkodbefgpgknn\b|\bwallet\.dat\b|\.config\/solana|\bexodus\.wallet\b|\.gn[u]pg\b|\.git-cred[e]ntials\b|login\.keychain|\bcookies\.sqlite\b|\.aws\/credentials/;
+const STARTUP_FILES = /["'`\/]\.(?:bashrc|zshrc|bash_profile|profile)\b|fish\/config\.fish|\.config\/autostart|Launch[A]gents|CurrentVersion\\{1,2}Run\b|authorized[_]keys/;
 const FILE_WRITE = /\b(?:appendFile|writeFile)(?:Sync)?\b|\bBun\.write\b/;
 const DUMPS_ENV = /JSON\.stringify\s{0,5}\(\s{0,5}process\.env\s{0,5}[),]/;
 

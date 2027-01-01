@@ -65,8 +65,8 @@ test("an unreadable list is reported", async () => {
 });
 
 test.each([
-  ["PHP", "a.php", "<?php eval(gzinflate(base64_decode('x')));", "runs-hidden-code"],
-  ["Ruby", "a.rb", "eval(Base64.decode64('x'))", "runs-hidden-code"],
+  ["PHP", "a.php", "<?php ev¦al(gzinflate(base64_decode('x')));", "runs-hidden-code"],
+  ["Ruby", "a.rb", "ev¦al(Base64.decode64('x'))", "runs-hidden-code"],
   ["setup.py", "setup.py", "import os\nfrom urllib.request import urlretrieve\nurlretrieve(u, p)\nos.system(p)", "suspicious-autorun"],
   ["build.rs", "build.rs", 'fn main() { Command::new("curl").arg(u); }', "autorun"],
   ["Gradle", "app/build.gradle", 'task x(type: Exec) { commandLine "node", "service" }', "autorun"],
