@@ -2,7 +2,9 @@
 
 # ◆ sclone
 
-**Safe `git clone`: scans code for malware before it reaches your computer.**
+**Check the code before you let it in.**
+
+A safer `git clone`, `git pull` and `bun install`. sclone scans the code for malware first, and asks you before anything risky gets through.
 
 [![Tests](https://github.com/gmpaliwal07/sclone/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gmpaliwal07/sclone/actions/workflows/ci.yml)
 [![Malware guard](https://github.com/gmpaliwal07/sclone/actions/workflows/guard.yml/badge.svg?branch=main)](https://github.com/gmpaliwal07/sclone/actions/workflows/guard.yml)
@@ -24,23 +26,36 @@
 
 </div>
 
-Malware now hides in ordinary repositories: in a build config, an install script, or an editor task that runs when you open the folder. By the time you look, it has already run.
+Cloning a project feels harmless. But one hidden line in `postcss.config.mjs`, or a VS Code task that starts when you open the folder, can be enough to steal your passwords, tokens and crypto wallets.
 
-`sclone` replaces the commands that bring code in. It downloads the code in a form that cannot run, scans it, and continues only if it looks clean or you agree.
+**sclone checks first.** It downloads the code in a packed form that cannot run, scans it, and creates the files only if it looks clean or you say yes.
+
+> [!CAUTION]
+> **Already ran an infected project?** sclone keeps malware out, but it does not clean a computer. Stop using that computer, change your passwords and tokens from a different one, and use a clean-up tool such as [polinrider-scanner](https://github.com/meSingh/polinrider-scanner) if it was PolinRider.
 
 ## Quick start
 
-You need [Bun](https://bun.sh) and git. The [GitHub CLI](https://cli.github.com) is optional and adds repository details and `--prs`.
+You need [Bun](https://bun.sh) and git. sclone is developed and tested on Linux.
 
 ```sh
 git clone https://github.com/gmpaliwal07/sclone
 cd sclone
-./install.sh      # builds and copies to ~/.local/bin/sclone
+./install.sh      # builds sclone and copies it to ~/.local/bin
 ```
+
+**Try it without cloning anything.** This only scans, then deletes the download:
+
+```sh
+sclone scan https://github.com/owner/repo
+```
+
+**Then use it in place of `git clone`:**
 
 ```sh
 sclone https://github.com/owner/repo
 ```
+
+With the [GitHub CLI](https://cli.github.com) installed, sclone also shows the age and stars of a repository, and can find its open pull requests.
 
 ## Commands
 
@@ -52,7 +67,7 @@ sclone https://github.com/owner/repo
 | `bun install` | `sclone install` | Scan packages, then install |
 | `bun add` | `sclone add <package>` | Scan new packages, then add |
 
-**Only look, change nothing:**
+**Just want to look?** These never change your files:
 
 | Command | Scans |
 |---|---|
@@ -67,27 +82,54 @@ Add `--all` to also show minor notes.
 > [!IMPORTANT]
 > The plain `git` and `bun` commands are not changed and **not protected**.
 
-## What it finds
+## Attacks it is built to catch
 
-- **Hidden code:** scrambled JavaScript, invisible characters, code pushed off-screen by spaces
-- **Code that is decoded or downloaded, then run,** in JavaScript, Python, PHP, Ruby and shell scripts
-- **Build configs that do too much,** such as `postcss.config.mjs`, `next.config.js` or `vite.config.ts`
-- **Things that run by themselves:** install scripts, VS Code tasks, dev containers, git hooks, AI tool hooks
+These tricks were all found in real infected projects:
+
+| What you would see | What really happens |
+|---|---|
+| A normal `postcss.config.mjs` | Scrambled code sits far off-screen, after hundreds of spaces, and runs on every build |
+| `"dev": "node init && next dev"` | A planted file named `init` runs before your app starts |
+| A font named `fa-solid-400.woff2` | It is a script, and a hidden VS Code task runs it when you open the folder |
+| A small Python helper, `session.py` | It fetches code stored on a blockchain and runs it |
+| `AUTH_API_KEY` in a settings file | It is not a key. It hides the address the malware is downloaded from |
+
+It also looks for:
+
 - **Theft:** code that reads SSH keys, browser data or wallets and uses the network
-- **Disguised files:** a script named `.woff2`, a program named `.png`, links that leave the project
+- **Code that is decoded or downloaded, then run,** in JavaScript, Python, PHP, Ruby and shell scripts
+- **Things that start by themselves:** install scripts, dev containers, git hooks, AI tool hooks
 - **Bad packages:** known malware, lookalike names, unusual download sources
+- **Disguised files:** programs named as images, links that leave the project
 
 ## How it works
 
-1. **Download safely.** Repositories arrive as packed git data and packages in memory. No project files are created.
-2. **Scan.** Files are read as text. Nothing from the repository or package is run.
-3. **Look up packages** in the [OSV](https://osv.dev) malware database.
-4. **Decide.** If it looks clean, continue. If not, show the file, line and reason, and ask. Enter means No.
-5. **Clean up.** After No, the download is deleted. Nothing is left in your project or in Bun's cache.
+1. **Download.** Repositories arrive as packed git data, and packages are scanned in memory. No project files are created yet.
+2. **Scan.** Every file is read as text. Nothing from the project is run.
+3. **Look up.** Package versions are checked against the [OSV](https://osv.dev) malware database.
+4. **Decide.** If it looks clean, sclone continues. If not, it shows the file, the line and the reason, and asks you. Pressing Enter means No.
+5. **Tidy up.** If you say No, the download is deleted. Nothing stays in your project or in Bun's cache.
 
-Exactly the commit or package version that was scanned is the one you get. Install scripts are skipped unless you pass `--allow-scripts`. If a check cannot finish, sclone says so and asks. In a script, where nobody can answer, it cancels.
+## What the result means
 
-Exit codes: `0` done, `1` cancelled or something found, `2` error.
+| Result | What to do |
+|---|---|
+| **LOOKS CLEAN** | No known trick was found. Still be careful with people you do not know |
+| **CHECK FIRST** | Unusual, but often harmless. Read the reason before you continue |
+| **SUSPICIOUS** | Look at the file and line yourself. If you do not understand it, say No |
+| **DANGEROUS** | This looks like malware. Say No and warn the owner |
+| **NOT CHECKED** | That part could not be scanned. Do not treat it as clean |
+
+## Why you can trust it
+
+- **It never runs what it scans.** Code is only read.
+- **You get exactly what was scanned:** the same commit, or the same package version and checksum.
+- **It is honest about gaps.** If a check cannot finish, it says so and asks. In a script, where nobody can answer, it cancels.
+- **Install scripts stay off** unless you pass `--allow-scripts`.
+- **Your code stays with you.** It is never uploaded. See [Privacy](#privacy).
+- **It has no package dependencies,** so there is less that can be hijacked.
+
+Exit codes for scripts: `0` done, `1` cancelled or something found, `2` error.
 
 <details>
 <summary><b>Package lists it checks</b></summary>
@@ -111,7 +153,7 @@ Each exact version is looked up in the OSV malware database.
 ## Limits
 
 > [!WARNING]
-> A clean result does not prove that code is safe. New or well-hidden malware can pass.
+> A clean result means no known trick was found. It does not prove that the code is safe. New or well-hidden malware can pass.
 
 - `clone` scans only the commit it checks out. Use `sclone switch` to change branches, not `git switch`.
 - Older commits are not scanned, so removed malware can still be in a repository's history.

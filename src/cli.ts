@@ -14,18 +14,21 @@ import { printable } from "./scan/util";
 import { UserError, type Context } from "./types";
 import { version } from "../package.json";
 
-const HELP = `sclone ${version}: scan code before it reaches your system
+const HELP = `sclone ${version}: check the code before you let it in
 
+Bring code in safely:
   sclone <url> [folder]     scan a repository, then clone it
       -b, --branch <name>   clone this branch
-      --depth <n>           limit history
+      --depth <n>           download only the newest <n> commits
   sclone pull               scan incoming changes, then merge them
   sclone switch <branch>    scan a branch, then switch to it
   sclone install            scan packages, then install them
   sclone add <package...>   scan new packages, then add them
       -d, --dev   --optional   -E, --exact
       --allow-scripts       let trusted packages and the project run install scripts
-  sclone scan [path]        scan a folder or file without changing it
+
+Only look, change nothing:
+  sclone scan [path]        scan a folder or file (default: this folder)
   sclone scan <url>         scan a repository without cloning it
       -b, --branch <name>   scan this branch
       --all-branches        scan every branch
@@ -33,7 +36,13 @@ const HELP = `sclone ${version}: scan code before it reaches your system
       --prs                 scan all open pull requests (needs gh)
       --all                 also show minor notes
 
-Exit codes: 0 done, 1 cancelled or suspicious content found, 2 error`;
+Examples:
+  sclone scan https://github.com/owner/repo
+  sclone https://github.com/owner/repo my-folder
+  sclone add zod
+
+If something looks dangerous, sclone asks first. Pressing Enter means No.
+Exit codes: 0 done, 1 cancelled or something found, 2 error`;
 
 let statusShown = false;
 function clearStatus() {
