@@ -5,7 +5,7 @@ const INSTALL_HOOKS = new Set(["preinstall", "install", "postinstall", "prepare"
 
 /** Common, well-understood install hooks that should not cause a prompt. */
 const KNOWN_HOOK =
-  /^(?:(?:bunx?|npx|pnpm|yarn|npm)\s+(?:run\s+|exec\s+|x\s+)?)?(?:husky(?:\s+install)?|is-ci\s*\|\|\s*husky(?:\s+install)?|lefthook install|simple-git-hooks|patch-package(?:\s+[\w./ -]+)?|prisma generate|tsc(?:\s+-[\w-]+(?:\s+[\w./-]+)?)*|(?:nuxt|nuxi) prepare|svelte-kit sync|fumadocs-mdx|electron-builder install-app-deps|only-allow \w+|turbo (?:run )?build|tsup|unbuild|build|build:\w+|playwright install|husky \|\| true|svelte-kit sync \|\| echo ''|panda codegen|wxt prepare|astro sync)$/;
+  /^(?:(?:bunx?|npx|pnpm|yarn|npm)\s+(?:run\s+|exec\s+|x\s+)?)?(?:husky(?:\s+install)?|is-ci\s*\|\|\s*husky(?:\s+install)?|lefthook install|simple-git-hooks|patch-package(?:\s+[\w./-]+)*|prisma generate|tsc(?:\s+[\w./-]+)*|(?:nuxt|nuxi) prepare|svelte-kit sync|fumadocs-mdx|electron-builder install-app-deps|only-allow \w+|turbo (?:run )?build|tsup|unbuild|build|build:\w+|playwright install|husky \|\| true|svelte-kit sync \|\| echo ''|panda codegen|wxt prepare|astro sync)$/;
 
 /** Runs one of the package's own files, which is scanned like any other. Used by core-js and others. */
 const RUNS_OWN_FILE = /^node -e "try\{require\('\.\/[\w-]+(?:\/[\w-]+)*(?:\.js)?'\)\}catch\(\w+\)\{\}"$/;

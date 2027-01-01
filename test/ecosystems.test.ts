@@ -60,6 +60,24 @@ test("a Maven upload address is not a private download source", () => {
   expect(parseLockfile("pom.xml", `<project>${dep}<repositories>${repo}</repositories></project>`)![0]!.isPrivate).toBe(true);
 });
 
+test("comments in pom.xml are ignored, even when malformed", () => {
+  const dep = (v: string) => `<dependency><groupId>g</groupId><artifactId>a</artifactId><version>${v}</version></dependency>`;
+  const versions = (xml: string) => parseLockfile("pom.xml", xml)!.map((p) => p.version);
+  expect(versions(`<!-- ${dep("1.0")} -->${dep("2.0")}<!-- x -->${dep("3.0")}`)).toEqual(["2.0", "3.0"]);
+  expect(versions(`<!<!-- x -->-- ${dep("2.0")} -->`)).toEqual(["2.0"]);
+  expect(versions(`${dep("2.0")}<!-- ${dep("1.0")}`)).toEqual(["2.0"]);
+});
+
+test("hostile package lists and scripts do not hang", () => {
+  const start = performance.now();
+  parseLockfile("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n    a (1" + "-a".repeat(50_000) + "!\n");
+  parseLockfile("pom.xml", "<!--".repeat(200_000));
+  for (const s of ["tsc" + " -a".repeat(50_000) + " !", "patch-package" + " a".repeat(50_000) + " !", "patch-package" + " ".repeat(50_000) + "!"]) {
+    scanText("package.json", JSON.stringify({ scripts: { prepare: s } }));
+  }
+  expect(performance.now() - start).toBeLessThan(2000);
+});
+
 test("an unreadable list is reported", async () => {
   expect((await checkLockfiles(context(), new Map([["composer.lock", "{{"]]), []))[0]?.rule).toBe("not-verified");
 });
