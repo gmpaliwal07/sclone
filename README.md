@@ -99,7 +99,7 @@ Names and versions of public npm packages are sent to OSV. Packages from private
 
 ## Development
 
-`bun test` runs the tests. The test files contain harmless imitations of malware, so scanning this repository with sclone reports them. Rules are in `src/scan/rules/`. Increase `RULES_VERSION` in `src/scan/engine.ts` when changing them, so remembered packages are scanned again.
+`bun test` runs the tests. The test files contain harmless imitations of malware, and one rule file contains the patterns it searches for, so scanning this repository with sclone reports both. Rules are in `src/scan/rules/`. Increase `RULES_VERSION` in `src/scan/engine.ts` when changing them, so remembered packages are scanned again.
 
 ## License
 
